@@ -66,6 +66,9 @@ h2 { font-size: 1.15rem; }
 .markdown-body code { padding: 2px 5px; border-radius: 4px; background: #edf2f1; color: #b24040; }
 .markdown-body table { display: block; max-width: 100%; overflow-x: auto; }
 .detail-heading { align-items: center; }
+.detail-heading .form-actions { flex-shrink: 0; }
+.button-quiz { background: #6746a3; border-color: #6746a3; color: #fff; }
+.button-quiz:hover { background: #523486; border-color: #523486; }
 .back-link { display: inline-block; margin-bottom: 10px; font-size: 0.9rem; }
 .note-content { max-width: 800px; padding: 8px 0; }
 .review-view { max-width: 740px; margin: 0 auto; }
@@ -112,7 +115,6 @@ h2 { font-size: 1.15rem; }
   .page-heading, .detail-heading, .review-header { align-items: stretch; flex-direction: column; gap: 16px; margin-bottom: 24px; }
   .page-heading > .button, .review-header > .button { width: 100%; }
   .page-heading .form-actions, .detail-heading .form-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
-  .detail-heading .button-primary { grid-column: 1 / -1; }
   .editor-topline { align-items: stretch; flex-direction: column; }
   .editor-topline .form-actions { display: grid; grid-template-columns: 1fr 1fr; justify-content: stretch; }
   .editor-topline .form-actions .button { width: 100%; }

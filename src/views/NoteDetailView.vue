@@ -55,7 +55,7 @@ async function deleteCurrentNote() {
         <RouterLink v-if="route.query.mode === 'quiz'" class="button button-outline" :to="{ name: 'note-detail', params: { id } }">返回筆記內容</RouterLink>
         <div v-else class="form-actions">
           <RouterLink class="button button-primary" :to="{ name: 'review', params: { id: note.id } }">開始複習</RouterLink>
-          <RouterLink class="button button-outline" :to="{ query: { mode: 'quiz' } }">開始測驗</RouterLink>
+          <RouterLink class="button button-quiz" :to="{ query: { mode: 'quiz' } }">開始測驗</RouterLink>
           <RouterLink class="button button-outline" :to="{ name: 'note-edit', params: { id: note.id } }">編輯</RouterLink>
           <button class="button button-danger" type="button" :disabled="deleting" @click="deleteCurrentNote">{{ deleting ? '刪除中' : '刪除' }}</button>
         </div>
