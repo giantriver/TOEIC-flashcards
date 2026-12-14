@@ -1,10 +1,40 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { parseFlashcards } from '@/lib/flashcardParser'
 import { buildQuestions, shuffled } from '@/lib/quiz'
 
-const props = defineProps<{ content: string }>()
+const props = defineProps<{ content: string; loadStarred: () => Promise<Set<string>> }>()
 const pool = buildQuestions(parseFlashcards(props.content))
+const scope = ref<typeof pool>([])
+const loading = ref(false)
+const message = ref('')
+let advanceTimer: number | undefined
+onBeforeUnmount(() => window.clearTimeout(advanceTimer))
+
+async function chooseScope(starredOnly: boolean) {
+  message.value = ''
+  if (!starredOnly) {
+    scope.value = pool
+  } else {
+    loading.value = true
+    try {
+      const ids = await props.loadStarred()
+      // Keep distractors from the full note even when only one card is starred.
+      scope.value = pool.filter(q => ids.has(q.card.id))
+      if (!scope.value.length) {
+        message.value = '沒有可出題的待加強單字。請先在複習時標記單字，或選擇全部單字。'
+        return
+      }
+    } catch {
+      message.value = '讀取待加強清單失敗，請重試或選擇全部單字。'
+      return
+    } finally {
+      loading.value = false
+    }
+  }
+  start(scope.value)
+}
+
 const questions = ref<typeof pool>([])
 const mistakes = ref<typeof pool>([])
 const index = ref(0)
@@ -21,7 +51,11 @@ function start(source: typeof pool) {
 function answer(option: string) {
   if (selected.value) return
   selected.value = option
-  if (option !== current.value.card.meaning) mistakes.value.push(current.value)
+  if (option === current.value.card.meaning) {
+    advanceTimer = window.setTimeout(next, 350)
+  } else {
+    mistakes.value.push(current.value)
+  }
 }
 
 function next() {
@@ -29,12 +63,17 @@ function next() {
   selected.value = ''
 }
 
-start(pool)
 </script>
 
 <template>
   <section class="quiz" aria-label="單字測驗">
     <p v-if="!pool.length">請在筆記中加入至少兩個不同的英文單字，並填寫不同的中文釋義，再開始測驗。</p>
+    <template v-else-if="!scope.length">
+      <h2>選擇測驗範圍</h2>
+      <button class="button button-quiz button-large" :disabled="loading" @click="chooseScope(false)">全部單字</button>
+      <button class="button button-outline button-large" :disabled="loading" @click="chooseScope(true)">待加強單字</button>
+      <p role="status">{{ loading ? '讀取待加強清單中…' : message }}</p>
+    </template>
     <template v-else-if="current">
       <p class="eyebrow">第 {{ index + 1 }} / {{ questions.length }} 題 · 請選出正確的中文意思</p>
       <progress :value="index + (selected ? 1 : 0)" :max="questions.length" aria-label="作答進度" />
@@ -49,7 +88,7 @@ start(pool)
           {{ selected === current.card.meaning ? '答對了！' : '答錯了，正解是「' + current.card.meaning + '」。' }}
         </template>
       </div>
-      <button v-if="selected" class="button button-primary" @click="next">
+      <button v-if="selected && selected !== current.card.meaning" class="button button-primary" @click="next">
         {{ index + 1 === questions.length ? '查看成績' : '下一題' }}
       </button>
     </template>
@@ -58,7 +97,8 @@ start(pool)
       <p>{{ mistakes.length ? '錯題回顧' : '全部答對了！' }}</p>
       <div v-for="{ card } in mistakes" :key="card.id"><strong>{{ card.front }}</strong> {{ card.partOfSpeech }} · {{ card.meaning }}</div>
       <button v-if="mistakes.length" class="button button-primary" @click="start(mistakes)">重測錯題</button>
-      <button class="button button-outline" @click="start(pool)">重新測驗全部</button>
+      <button class="button button-outline" @click="start(scope)">重新測驗相同範圍</button>
+      <button class="button button-quiet" @click="scope = []">重新選擇範圍</button>
     </template>
   </section>
 </template>

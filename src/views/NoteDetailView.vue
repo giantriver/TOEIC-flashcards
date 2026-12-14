@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MarkdownPreview from '@/components/MarkdownPreview.vue'
 import Quiz from "@/components/Quiz.vue"
+import { getStarredCardIds } from '@/composables/useReviewProgress'
 import { getNote, removeNote } from '@/composables/useNotes'
 import { useAuth } from '@/composables/useAuth'
 import type { Note } from '@/types/note'
@@ -27,6 +28,11 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+async function loadStarred() {
+  if (!user.value) throw new Error('請重新登入')
+  return getStarredCardIds(user.value.uid, id)
+}
 
 async function deleteCurrentNote() {
   if (!user.value || !note.value || !window.confirm(`確定要刪除「${note.value.title}」嗎？`)) return
@@ -60,7 +66,7 @@ async function deleteCurrentNote() {
           <button class="button button-danger" type="button" :disabled="deleting" @click="deleteCurrentNote">{{ deleting ? '刪除中' : '刪除' }}</button>
         </div>
       </div>
-      <Quiz v-if="route.query.mode === 'quiz'" :content="note.content" />
+      <Quiz v-if="route.query.mode === 'quiz'" :content="note.content" :load-starred="loadStarred" />
       <article v-else class="note-content">
         <MarkdownPreview :content="note.content" />
       </article>
