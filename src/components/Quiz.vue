@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { parseFlashcards } from '@/lib/flashcardParser'
+import { buildQuestions, shuffled } from '@/lib/quiz'
+
+const props = defineProps<{ content: string }>()
+const pool = buildQuestions(parseFlashcards(props.content))
+const questions = ref<typeof pool>([])
+const mistakes = ref<typeof pool>([])
+const index = ref(0)
+const selected = ref('')
+const current = computed(() => questions.value[index.value])
+
+function start(source: typeof pool) {
+  questions.value = shuffled(source).map(q => ({ ...q, options: shuffled(q.options) }))
+  mistakes.value = []
+  index.value = 0
+  selected.value = ''
+}
+
+function answer(option: string) {
+  if (selected.value) return
+  selected.value = option
+  if (option !== current.value.card.meaning) mistakes.value.push(current.value)
+}
+
+function next() {
+  index.value++
+  selected.value = ''
+}
+
+start(pool)
+</script>
+
+<template>
+  <section class="quiz" aria-label="單字測驗">
+    <p v-if="!pool.length">請在筆記中加入至少兩個不同的英文單字，並填寫不同的中文釋義，再開始測驗。</p>
+    <template v-else-if="current">
+      <p class="eyebrow">第 {{ index + 1 }} / {{ questions.length }} 題 · 請選出正確的中文意思</p>
+      <progress :value="index + (selected ? 1 : 0)" :max="questions.length" aria-label="作答進度" />
+      <h2 aria-live="polite">{{ current.card.front }} <small>{{ current.card.partOfSpeech }}</small></h2>
+      <button v-for="option in current.options" :key="option" class="button button-outline choice"
+        :disabled="!!selected" :class="{ correct: selected && option === current.card.meaning,
+          wrong: selected === option && option !== current.card.meaning }" @click="answer(option)">
+        {{ option }}
+      </button>
+      <div role="status">
+        <template v-if="selected">
+          {{ selected === current.card.meaning ? '答對了！' : '答錯了，正解是「' + current.card.meaning + '」。' }}
+        </template>
+      </div>
+      <button v-if="selected" class="button button-primary" @click="next">
+        {{ index + 1 === questions.length ? '查看成績' : '下一題' }}
+      </button>
+    </template>
+    <template v-else>
+      <h2>答對 {{ questions.length - mistakes.length }} / {{ questions.length }} 題</h2>
+      <p>{{ mistakes.length ? '錯題回顧' : '全部答對了！' }}</p>
+      <div v-for="{ card } in mistakes" :key="card.id"><strong>{{ card.front }}</strong> {{ card.partOfSpeech }} · {{ card.meaning }}</div>
+      <button v-if="mistakes.length" class="button button-primary" @click="start(mistakes)">重測錯題</button>
+      <button class="button button-outline" @click="start(pool)">重新測驗全部</button>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.quiz { max-width: 620px; margin: auto; padding: clamp(16px, 4vw, 36px); background: white; border: 1px solid #d5dfdd; border-radius: 12px; display: grid; gap: 12px; overflow-wrap: anywhere; }
+.quiz p { margin: 0; }
+progress { width: 100%; height: 8px; accent-color: #176b87; }
+h2 { text-align: center; font-size: 1.8rem; margin: 18px 0; }
+small { font-size: 1rem; color: #587078; }
+.choice { min-height: 48px; }
+.choice:disabled { cursor: default; opacity: 1; }
+.correct { background: #e2f6ed; border-color: #21835c; color: #12553b; }
+.wrong { background: #fff0ef; border-color: #bd4a4a; color: #a63838; }
+</style>

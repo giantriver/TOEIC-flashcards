@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MarkdownPreview from '@/components/MarkdownPreview.vue'
+import Quiz from "@/components/Quiz.vue"
 import { getNote, removeNote } from '@/composables/useNotes'
 import { useAuth } from '@/composables/useAuth'
 import type { Note } from '@/types/note'
@@ -51,13 +52,16 @@ async function deleteCurrentNote() {
           <RouterLink class="back-link" :to="{ name: 'notes' }">返回筆記</RouterLink>
           <h1>{{ note.title }}</h1>
         </div>
-        <div class="form-actions">
+        <RouterLink v-if="route.query.mode === 'quiz'" class="button button-outline" :to="{ name: 'note-detail', params: { id } }">返回筆記內容</RouterLink>
+        <div v-else class="form-actions">
           <RouterLink class="button button-primary" :to="{ name: 'review', params: { id: note.id } }">開始複習</RouterLink>
+          <RouterLink class="button button-outline" :to="{ query: { mode: 'quiz' } }">開始測驗</RouterLink>
           <RouterLink class="button button-outline" :to="{ name: 'note-edit', params: { id: note.id } }">編輯</RouterLink>
           <button class="button button-danger" type="button" :disabled="deleting" @click="deleteCurrentNote">{{ deleting ? '刪除中' : '刪除' }}</button>
         </div>
       </div>
-      <article class="note-content">
+      <Quiz v-if="route.query.mode === 'quiz'" :content="note.content" />
+      <article v-else class="note-content">
         <MarkdownPreview :content="note.content" />
       </article>
     </template>
