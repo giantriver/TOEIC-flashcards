@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useTags } from '@/composables/useTags'
+import TagList from '@/components/TagList.vue'
+import { tagsFor } from '@/lib/tags'
 import MarkdownPreview from '@/components/MarkdownPreview.vue'
 import Quiz from "@/components/Quiz.vue"
 import { getStarredCardIds } from '@/composables/useReviewProgress'
@@ -8,6 +11,7 @@ import { getNote, removeNote } from '@/composables/useNotes'
 import { useAuth } from '@/composables/useAuth'
 import type { Note } from '@/types/note'
 
+const { tags } = useTags()
 const route = useRoute()
 const router = useRouter()
 const { user } = useAuth()
@@ -57,6 +61,7 @@ async function deleteCurrentNote() {
         <div>
           <RouterLink class="back-link" :to="{ name: 'notes' }">返回筆記</RouterLink>
           <h1>{{ note.title }}</h1>
+          <div class="detail-tags"><TagList :tags="tagsFor(note.tagIds, tags)" /></div>
         </div>
         <RouterLink v-if="route.query.mode === 'quiz'" class="button button-outline" :to="{ name: 'note-detail', params: { id } }">返回筆記內容</RouterLink>
         <div v-else class="form-actions">

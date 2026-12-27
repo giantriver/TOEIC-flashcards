@@ -2,6 +2,7 @@ import type { Timestamp } from 'firebase/firestore'
 
 export interface Note {
   id: string
+  tagIds: string[]
   title: string
   content: string
   createdAt?: Timestamp | null
@@ -9,6 +10,7 @@ export interface Note {
 }
 
 export interface NoteInput {
+  tagIds?: string[]
   title: string
   content: string
 }

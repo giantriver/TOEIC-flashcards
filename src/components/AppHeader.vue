@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 
@@ -13,7 +14,7 @@ async function signOut() {
 
 <template>
   <header class="app-header">
-    <RouterLink class="brand" :to="user ? { name: 'notes' } : { name: 'login' }">TOEIC Flashcards</RouterLink>
+    <RouterLink class="brand" :to="user ? { name: 'notes' } : { name: 'login' }"><Icon name="cards" />TOEIC Flashcards</RouterLink>
     <nav v-if="user" class="header-actions" aria-label="帳號選單">
       <RouterLink class="text-link" :to="{ name: 'notes' }">我的筆記</RouterLink>
       <span class="user-name">{{ user.displayName || user.email }}</span>

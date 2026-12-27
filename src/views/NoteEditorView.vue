@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import TagDialog from '@/components/TagDialog.vue'
+import TagList from '@/components/TagList.vue'
+import { tagsFor } from '@/lib/tags'
+import { useTags } from '@/composables/useTags'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import { createNote, getNote, updateNote } from '@/composables/useNotes'
 import { useAuth } from '@/composables/useAuth'
@@ -10,6 +14,15 @@ const router = useRouter()
 const { user } = useAuth()
 const noteId = computed(() => typeof route.params.id === 'string' ? route.params.id : '')
 const isEditing = computed(() => Boolean(noteId.value))
+const { tags, ready, failed, change } = useTags()
+const tagIds = ref<string[]>([])
+const picking = ref(false)
+const changed = ref(false)
+async function selectTags(ids: string[]) {
+  tagIds.value = ids
+  changed.value = true
+}
+
 const title = ref('')
 const content = ref('')
 const loading = ref(isEditing.value)
@@ -24,6 +37,7 @@ onMounted(async () => {
       await router.replace({ name: 'notes' })
       return
     }
+    tagIds.value = note.tagIds
     title.value = note.title
     content.value = note.content
   } catch (caught) {
@@ -38,7 +52,7 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const input = { title: title.value, content: content.value }
+    const input = { title: title.value, content: content.value, tagIds: changed.value ? tagIds.value : undefined }
     const id = isEditing.value
       ? (await updateNote(user.value.uid, noteId.value, input), noteId.value)
       : await createNote(user.value.uid, input)
@@ -66,7 +80,14 @@ function cancel() {
     <p v-if="loading" class="status-message">載入筆記中...</p>
     <template v-else>
       <p v-if="error" class="form-error">{{ error }}</p>
-      <MarkdownEditor v-model:title="title" v-model:content="content" :saving="saving" @save="save" @cancel="cancel" />
+      <MarkdownEditor v-model:title="title" v-model:content="content" :saving="saving" @save="save" @cancel="cancel">
+        <div v-if="ready" class="editor-tags">
+          <TagList :tags="tagsFor(tagIds, tags)" />
+          <button class="button button-outline" type="button" :disabled="saving" @click="picking = true">＋ 選擇標籤</button>
+        </div>
+        <p v-if="failed">標籤暫時無法載入，儲存不會影響原有標籤。</p>
+      </MarkdownEditor>
+      <TagDialog v-if="picking" :tags="tags" :change="change" :selected="tagIds" :apply="selectTags" @close="picking = false" />
     </template>
   </section>
 </template>

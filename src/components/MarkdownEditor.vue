@@ -28,6 +28,7 @@ const pane = ref<'editor' | 'preview'>('editor')
         <button class="button button-primary" type="submit" :disabled="saving">{{ saving ? '儲存中' : '儲存' }}</button>
       </div>
     </div>
+    <slot />
     <div class="editor-tabs" role="tablist" aria-label="編輯模式">
       <button :class="{ active: pane === 'editor' }" type="button" role="tab" @click="pane = 'editor'">編輯</button>
       <button :class="{ active: pane === 'preview' }" type="button" role="tab" @click="pane = 'preview'">預覽</button>

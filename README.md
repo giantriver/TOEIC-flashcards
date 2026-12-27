@@ -61,3 +61,11 @@ npm run build
 ```
 
 專案已設定 GitHub Pages workflow。推送到 `main` 後，請在 repository 的 Settings > Pages 選擇 GitHub Actions，並於 Actions secrets 新增所有 `VITE_FIREBASE_*` 環境變數。Vite base 已設定為 `/TOEIC-flashcards/`，路由採用 Hash History 以支援靜態部署。
+
+## 標籤與搜尋
+
+在「我的筆記」點選卡片的標籤或「加入標籤」，可一次選取多個標籤。點「完成」直接更新該篇筆記的分類。編輯頁則需儲存筆記才會套用所選標籤。標籤可與標題、內文及標籤名稱搜尋搭配使用。
+
+每位使用者的標籤名稱、顏色和固定 ID 儲存在 `users/{uid}/notes/_tagCatalog` 的 `tags` 陣列。這是保留文件，不加 `updatedAt`，因此不會出現在依更新時間排序的筆記查詢中。Firestore 規則需允許擁有者讀寫此文件及筆記的 `tagIds` 欄位。舊筆記無須遷移。刪除標籤只會從目錄移除該項，筆記內失效的 ID 會被忽略，重新分類時清除。重新建立同名標籤會產生新的 ID。
+
+使用 Node.js 24 執行 `node --test tests/*.test.mjs` 檢查標籤與出題邏輯。
