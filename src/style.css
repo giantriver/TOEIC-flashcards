@@ -68,14 +68,17 @@ h2 { font-size: 1.15rem; }
 .review-header { align-items: center; }
 .review-count { margin: 0 0 13px; color: #587078; font-variant-numeric: tabular-nums; text-align: center; }
 .review-stage { padding-top: 16px; }
-.flashcard { width: 100%; height: min(430px, 56vw); min-height: 300px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; perspective: 1200px; text-align: inherit; }
-.flashcard:focus-visible { outline: 3px solid #176b87; outline-offset: 4px; }
+.flashcard { position: relative; width: 100%; height: min(430px, 56vw); min-height: 300px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; perspective: 1200px; text-align: inherit; }
+.flashcard-inner:focus-visible { outline: 3px solid #176b87; outline-offset: 4px; }
 .flashcard-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform 420ms ease; transform-style: preserve-3d; }
 .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
 .flashcard-face { position: absolute; display: flex; width: 100%; height: 100%; padding: clamp(28px, 6vw, 58px); align-items: center; justify-content: center; flex-direction: column; border: 1px solid #c7d8d4; border-radius: 8px; backface-visibility: hidden; box-shadow: 0 13px 30px rgba(30, 67, 70, 0.12); }
 .flashcard-front { background: #ffffff; }
 .flashcard-back { background: #e6f3ef; transform: rotateY(180deg); }
-.card-tools { position: absolute; top: 18px; right: 18px; display: flex; gap: 8px; }
+.review-speech { position: absolute; inset: 16px 16px auto; z-index: 2; cursor: default; pointer-events: none; }
+.review-speech > * { pointer-events: auto; }
+.review-speech .speech-message { background: white; border-radius: 8px; padding: 5px 8px; }
+.card-tools { display: flex; gap: 8px; }
 .star-button, .youglish-button { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #b8c8c7; border-radius: 6px; background: #fff; color: #6c8287; cursor: pointer; text-decoration: none; }
 .star-button { font-size: 1.7rem; line-height: 1; }
 .youglish-button { color: #176b87; font-size: 1rem; font-weight: 800; }
@@ -135,8 +138,9 @@ h2 { font-size: 1.15rem; }
   .flashcard-face { padding: 70px 20px 48px; box-shadow: 0 8px 20px rgba(30, 67, 70, 0.1); }
   .flashcard strong { font-size: clamp(2rem, 10vw, 2.7rem); }
   .flashcard em { margin-top: 12px; }
-  .card-tools { top: 12px; right: 12px; gap: 6px; }
-  .star-button, .youglish-button { width: 40px; height: 40px; }
+  .review-speech { inset: 12px 12px auto; }
+  .card-tools { gap: 6px; }
+  .star-button, .youglish-button { width: 44px; height: 44px; }
   .flip-hint { bottom: 16px; }
   .review-controls { grid-template-columns: 1fr 1.12fr 1fr; gap: 8px; margin-top: 14px; }
   .review-controls .button { min-width: 0; padding-inline: 6px; }

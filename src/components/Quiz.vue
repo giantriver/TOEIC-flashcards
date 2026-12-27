@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import SpeechTools from '@/components/SpeechTools.vue'
 import { parseFlashcards } from '@/lib/flashcardParser'
 import { buildQuestions, shuffled } from '@/lib/quiz'
 
@@ -75,9 +76,12 @@ function next() {
       <p role="status">{{ loading ? '讀取待加強清單中…' : message }}</p>
     </template>
     <template v-else-if="current">
-      <p class="eyebrow">第 {{ index + 1 }} / {{ questions.length }} 題 · 請選出正確的中文意思</p>
+      <SpeechTools mode="quiz" :text="current.card.front" :card-id="current.card.id">
+        <p class="eyebrow">第 {{ index + 1 }} / {{ questions.length }} 題</p>
+      </SpeechTools>
       <progress :value="index + (selected ? 1 : 0)" :max="questions.length" aria-label="作答進度" />
       <h2 aria-live="polite">{{ current.card.front }} <small>{{ current.card.partOfSpeech }}</small></h2>
+      <p class="instruction">請選出正確的中文意思</p>
       <button v-for="option in current.options" :key="option" class="button button-outline choice"
         :disabled="!!selected" :class="{ correct: selected && option === current.card.meaning,
           wrong: selected === option && option !== current.card.meaning }" @click="answer(option)">
@@ -107,7 +111,8 @@ function next() {
 .quiz { max-width: 620px; margin: auto; padding: clamp(16px, 4vw, 36px); background: white; border: 1px solid #d5dfdd; border-radius: 12px; display: grid; gap: 12px; overflow-wrap: anywhere; }
 .quiz p { margin: 0; }
 progress { width: 100%; height: 8px; accent-color: #176b87; }
-h2 { text-align: center; font-size: 1.8rem; margin: 18px 0; }
+h2 { text-align: center; font-size: 1.8rem; margin: 12px 0; }
+.instruction { color: var(--muted); font-size: .88rem; text-align: center; }
 small { font-size: 1rem; color: #587078; }
 .choice { min-height: 48px; }
 .choice:disabled { cursor: default; opacity: 1; }

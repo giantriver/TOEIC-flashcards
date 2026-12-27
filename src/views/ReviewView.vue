@@ -74,7 +74,8 @@ async function toggleStar() {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+  if (event.target instanceof Element && event.target.closest('input, textarea, select, a, button')) return
   if (event.key === 'ArrowLeft') move(-1)
   if (event.key === 'ArrowRight') move(1)
   if (event.key === ' ') {
