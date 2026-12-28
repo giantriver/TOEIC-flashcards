@@ -5,6 +5,7 @@ import Flashcard from '@/components/Flashcard.vue'
 import { useAuth } from '@/composables/useAuth'
 import { getNote } from '@/composables/useNotes'
 import { getStarredCardIds, setCardStarred } from '@/composables/useReviewProgress'
+import { starredCards } from '@/lib/reviewProgress'
 import { parseFlashcards } from '@/lib/flashcardParser'
 import type { Flashcard as FlashcardType } from '@/types/flashcard'
 
@@ -21,9 +22,8 @@ const savingStar = ref(false)
 const loading = ref(true)
 const error = ref('')
 const id = String(route.params.id)
-const cards = computed(() => reviewMode.value === 'all'
-  ? allCards.value
-  : allCards.value.filter((card) => starredCardIds.value.has(card.id)))
+const starredDeck = computed(() => starredCards(allCards.value, starredCardIds.value))
+const cards = computed(() => reviewMode.value === 'all' ? allCards.value : starredDeck.value)
 const currentCard = computed(() => cards.value[index.value])
 const isCurrentStarred = computed(() => currentCard.value ? starredCardIds.value.has(currentCard.value.id) : false)
 
@@ -52,19 +52,20 @@ async function toggleStar() {
   if (!user.value || !currentCard.value || savingStar.value) return
   const cardId = currentCard.value.id
   const nextStarred = !starredCardIds.value.has(cardId)
-  const previous = new Set(starredCardIds.value)
+  const previous = starredCardIds.value
   const next = new Set(previous)
   nextStarred ? next.add(cardId) : next.delete(cardId)
   starredCardIds.value = next
+  // Clamp before rendering: removing the last visible card shrinks the deck immediately.
+  if (reviewMode.value === 'starred' && !nextStarred) {
+    index.value = Math.min(index.value, Math.max(cards.value.length - 1, 0))
+    flipped.value = false
+  }
   savingStar.value = true
   error.value = ''
 
   try {
     await setCardStarred(user.value.uid, id, cardId, nextStarred)
-    if (reviewMode.value === 'starred' && !nextStarred) {
-      index.value = Math.min(index.value, Math.max(cards.value.length - 1, 0))
-      flipped.value = false
-    }
   } catch (caught) {
     starredCardIds.value = previous
     error.value = caught instanceof Error ? caught.message : '更新待加強清單失敗。'
@@ -129,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
     <div v-else class="review-stage">
       <div class="review-mode" role="tablist" aria-label="複習範圍">
         <button :class="{ active: reviewMode === 'all' }" type="button" role="tab" @click="selectReviewMode('all')">全部 {{ allCards.length }}</button>
-        <button :class="{ active: reviewMode === 'starred' }" type="button" role="tab" @click="selectReviewMode('starred')">待加強 {{ starredCardIds.size }}</button>
+        <button :class="{ active: reviewMode === 'starred' }" type="button" role="tab" @click="selectReviewMode('starred')">待加強 {{ starredDeck.length }}</button>
       </div>
       <div v-if="!cards.length" class="empty-state starred-empty">
         <h2>待加強清單目前是空的</h2>

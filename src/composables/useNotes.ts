@@ -7,9 +7,12 @@ import {
   getDocs,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
 } from 'firebase/firestore'
+import { parseFlashcards } from '@/lib/flashcardParser'
+import { changedCardIds } from '@/lib/reviewProgress'
 import { db } from '@/lib/firebase'
 import type { Note, NoteInput } from '@/types/note'
 import { catalogId } from './useTags'
@@ -55,12 +58,34 @@ export async function createNote(userId: string, input: NoteInput): Promise<stri
   return note.id
 }
 
-export async function updateNote(userId: string, noteId: string, input: NoteInput) {
-  await updateDoc(noteRef(userId, noteId), {
+export async function updateNote(userId: string, noteId: string, input: NoteInput, originalContent: string) {
+  const ref = noteRef(userId, noteId)
+  const fields = {
     title: input.title.trim() || '未命名筆記',
     content: input.content,
     ...(input.tagIds && { tagIds: input.tagIds }),
     updatedAt: serverTimestamp(),
+  }
+  const changes = originalContent === input.content ? []
+    : changedCardIds(parseFlashcards(originalContent), parseFlashcards(input.content))
+  if (!changes.length) return updateDoc(ref, fields)
+
+  // Read only changed cards. Commit the edited note and its transferred stars
+  // together so a failed save never leaves progress on the wrong version.
+  await runTransaction(db, async transaction => {
+    const saved = await transaction.get(ref)
+    if (saved.data()?.content !== originalContent) {
+      throw new Error('這份筆記已在其他地方更新。請先保留編輯內容，再重新載入筆記。')
+    }
+    const previous = await Promise.all(changes.map(({ from }) =>
+      transaction.get(doc(ref, 'progress', from))))
+    transaction.update(ref, fields)
+    previous.forEach((snapshot, index) => {
+      const progress = snapshot.data()
+      if (progress?.starred !== true) return
+      transaction.set(doc(ref, 'progress', changes[index].to), progress, { merge: true })
+      transaction.delete(snapshot.ref)
+    })
   })
 }
 

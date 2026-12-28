@@ -25,6 +25,7 @@ async function selectTags(ids: string[]) {
 
 const title = ref('')
 const content = ref('')
+let originalContent = ''
 const loading = ref(isEditing.value)
 const saving = ref(false)
 const error = ref('')
@@ -39,6 +40,7 @@ onMounted(async () => {
     }
     tagIds.value = note.tagIds
     title.value = note.title
+    originalContent = note.content
     content.value = note.content
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '讀取筆記失敗。'
@@ -54,7 +56,7 @@ async function save() {
   try {
     const input = { title: title.value, content: content.value, tagIds: changed.value ? tagIds.value : undefined }
     const id = isEditing.value
-      ? (await updateNote(user.value.uid, noteId.value, input), noteId.value)
+      ? (await updateNote(user.value.uid, noteId.value, input, originalContent), noteId.value)
       : await createNote(user.value.uid, input)
     await router.push({ name: 'note-detail', params: { id } })
   } catch (caught) {
