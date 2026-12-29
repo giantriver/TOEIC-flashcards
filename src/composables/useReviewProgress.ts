@@ -20,3 +20,20 @@ export async function setCardStarred(userId: string, noteId: string, cardId: str
   await setDoc(progressRef, { starred: true, updatedAt: serverTimestamp() })
 }
 
+
+// Read each source note once, even if it has several labels. Limit concurrent
+// queries on mobile and let the library render results as they arrive.
+export async function readProgress(
+  uid: string, noteIds: string[], receive: (id: string, stars: Set<string> | null) => void,
+  cancelled = () => false,
+) {
+  const pending = [...new Set(noteIds)]
+  async function worker() {
+    while (pending.length && !cancelled()) {
+      const id = pending.pop()!
+      const stars = await getStarredCardIds(uid, id).catch(() => null)
+      if (!cancelled()) receive(id, stars)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(5, pending.length) }, worker))
+}

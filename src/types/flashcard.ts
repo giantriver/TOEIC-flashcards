@@ -4,5 +4,6 @@ export interface Flashcard {
   partOfSpeech: string
   meaning: string
   notes: string[]
+  source?: string
 }
 

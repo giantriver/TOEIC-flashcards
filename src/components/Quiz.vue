@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import SpeechTools from '@/components/SpeechTools.vue'
-import { parseFlashcards } from '@/lib/flashcardParser'
+import type { Flashcard } from '@/types/flashcard'
 import { buildQuestions, shuffled } from '@/lib/quiz'
 
-const props = defineProps<{ content: string; loadStarred: () => Promise<Set<string>> }>()
-const pool = buildQuestions(parseFlashcards(props.content))
+const props = defineProps<{ cards: Flashcard[]; loadStarred: () => Promise<Set<string>> }>()
+const pool = buildQuestions(props.cards)
 const scope = ref<typeof pool>([])
 const loading = ref(false)
 const message = ref('')
@@ -20,8 +20,8 @@ async function chooseScope(starredOnly: boolean) {
     loading.value = true
     try {
       const ids = await props.loadStarred()
-      // Keep distractors from the full note even when only one card is starred.
-      scope.value = pool.filter(q => ids.has(q.card.id))
+      // Keep distractors from the full deck even when only one card is starred.
+      scope.value = buildQuestions(props.cards, ids)
       if (!scope.value.length) {
         message.value = '沒有可出題的待加強單字。請先在複習時標記單字，或選擇全部單字。'
         return
@@ -68,7 +68,7 @@ function next() {
 
 <template>
   <section class="quiz" aria-label="單字測驗">
-    <p v-if="!pool.length">請在筆記中加入至少兩個不同的英文單字，並填寫不同的中文釋義，再開始測驗。</p>
+    <p v-if="!pool.length">至少需要兩個不同的英文單字和不同的中文釋義才能出題。</p>
     <template v-else-if="!scope.length">
       <h2>選擇測驗範圍</h2>
       <button class="button button-quiz button-large" :disabled="loading" @click="chooseScope(false)">全部單字</button>
@@ -81,6 +81,7 @@ function next() {
       </SpeechTools>
       <progress :value="index + (selected ? 1 : 0)" :max="questions.length" aria-label="作答進度" />
       <h2 aria-live="polite">{{ current.card.front }} <small>{{ current.card.partOfSpeech }}</small></h2>
+      <p v-if="current.card.source" class="instruction">{{ current.card.source }}</p>
       <p class="instruction">請選出正確的中文意思</p>
       <button v-for="option in current.options" :key="option" class="button button-outline choice"
         :disabled="!!selected" :class="{ correct: selected && option === current.card.meaning,
@@ -90,6 +91,7 @@ function next() {
       <div role="status">
         <template v-if="selected">
           {{ selected === current.card.meaning ? '答對了！' : '答錯了，正解是「' + current.card.meaning + '」。' }}
+          <p v-if="selected !== current.card.meaning && current.card.notes.length">{{ current.card.notes.join(' · ') }}</p>
         </template>
       </div>
       <button v-if="selected && selected !== current.card.meaning" class="button button-primary" @click="next">

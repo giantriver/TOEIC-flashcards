@@ -1,6 +1,6 @@
 import type { Flashcard } from '@/types/flashcard'
 
-export function starredCards(cards: Flashcard[], starredIds: ReadonlySet<string>) {
+export function starredCards<T extends Flashcard>(cards: T[], starredIds: ReadonlySet<string>) {
   return cards.filter(card => starredIds.has(card.id))
 }
 

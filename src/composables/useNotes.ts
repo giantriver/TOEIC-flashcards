@@ -11,6 +11,7 @@ import {
   serverTimestamp,
   updateDoc,
 } from 'firebase/firestore'
+import { studyDay } from '@/lib/library'
 import { parseFlashcards } from '@/lib/flashcardParser'
 import { changedCardIds } from '@/lib/reviewProgress'
 import { db } from '@/lib/firebase'
@@ -27,13 +28,15 @@ function notesCollection(userId: string) {
 }
 
 function asNote(id: string, data: Record<string, unknown>): Note {
+  const createdAt = (data.createdAt as Note['createdAt']) ?? null
+  const updatedAt = (data.updatedAt as Note['updatedAt']) ?? null
   return {
     id,
     tagIds: Array.isArray(data.tagIds) ? data.tagIds.filter(id => typeof id === 'string') : [],
     title: typeof data.title === 'string' ? data.title : '未命名筆記',
     content: typeof data.content === 'string' ? data.content : '',
-    createdAt: (data.createdAt as Note['createdAt']) ?? null,
-    updatedAt: (data.updatedAt as Note['updatedAt']) ?? null,
+    createdAt, updatedAt,
+    studyDate: studyDay(data.studyDate, (createdAt ?? updatedAt)?.toDate()),
   }
 }
 
@@ -49,7 +52,8 @@ export async function getNote(userId: string, noteId: string): Promise<Note | nu
 
 export async function createNote(userId: string, input: NoteInput): Promise<string> {
   const note = await addDoc(notesCollection(userId), {
-    title: input.title.trim() || '未命名筆記',
+    title: input.title.trim(),
+    studyDate: input.studyDate,
     content: input.content,
     ...(input.tagIds && { tagIds: input.tagIds }),
     createdAt: serverTimestamp(),
@@ -61,7 +65,8 @@ export async function createNote(userId: string, input: NoteInput): Promise<stri
 export async function updateNote(userId: string, noteId: string, input: NoteInput, originalContent: string) {
   const ref = noteRef(userId, noteId)
   const fields = {
-    title: input.title.trim() || '未命名筆記',
+    title: input.title.trim(),
+    studyDate: input.studyDate,
     content: input.content,
     ...(input.tagIds && { tagIds: input.tagIds }),
     updatedAt: serverTimestamp(),

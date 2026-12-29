@@ -4,7 +4,12 @@ import { waitForAuthReady } from '@/composables/useAuth'
 
 const router = createRouter({
   history: createWebHashHistory(),
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.fullPath !== from.fullPath) return { top: 0 }
+  },
   routes: [
+    { path: '/tags/:tagId/:activity(review|quiz)', name: 'tag-study', component: () => import('@/views/ReviewView.vue'), meta: { requiresAuth: true } },
     { path: '/', name: 'login', component: () => import('@/views/LoginView.vue') },
     { path: '/notes', name: 'notes', component: () => import('@/views/NotesView.vue'), meta: { requiresAuth: true } },
     { path: '/notes/new', name: 'note-new', component: () => import('@/views/NoteEditorView.vue'), meta: { requiresAuth: true } },

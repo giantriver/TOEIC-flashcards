@@ -1,11 +1,16 @@
 import { ref, watch } from 'vue'
-import { doc, onSnapshot, runTransaction } from 'firebase/firestore'
+import { doc, getDoc, onSnapshot, runTransaction } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from './useAuth'
 import { changeTags, readTags, type Tag } from '@/lib/tags'
 
 // No updatedAt field: this private catalog is excluded from the ordered notes query.
 export const catalogId = '_tagCatalog'
+
+export async function getTags(uid: string) {
+  const snapshot = await getDoc(doc(db, 'users', uid, 'notes', catalogId))
+  return readTags(snapshot.data()?.tags)
+}
 
 export function useTags() {
   const { user } = useAuth()
